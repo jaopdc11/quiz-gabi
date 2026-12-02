@@ -62,7 +62,7 @@ export interface Modulo {
   titulo: string
   /** Ex.: "UNIVALI · Fonoaudiologia 6º período · M2 · 2023" */
   origem: string
-  /** Transcritas da prova real, na ordem original. */
+  /** Transcritas da prova real, na ordem original (vazio em módulo feito só de aulas). */
   prova: Questao[]
   /** Criadas no mesmo estilo e conteúdo, para treino. */
   extras: Questao[]

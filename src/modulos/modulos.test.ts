@@ -14,7 +14,7 @@ describe('módulos', () => {
 
   for (const m of modulos) {
     describe(m.id, () => {
-      it('tem questões da prova', () => expect(m.prova.length).toBeGreaterThan(0))
+      it('tem questões', () => expect(m.prova.length + m.extras.length).toBeGreaterThan(0))
 
       for (const q of [...m.prova, ...m.extras]) {
         it(`${q.id} é válida`, () => {

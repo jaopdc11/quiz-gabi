@@ -4,6 +4,17 @@ import { flashcards as leM2Flashcards } from './linguagem-escrita-m2-flashcards'
 import { prova as leM2Prova } from './linguagem-escrita-m2-prova'
 import { extrasResumo } from './linguagem-escrita-m2-extras-resumo'
 import { resumo } from './linguagem-escrita-m2-resumo'
+import * as tsf1 from './tsf-parte1'
+import * as tsf2 from './tsf-parte2'
+import * as tsf3 from './tsf-parte3'
+import * as tsf4 from './tsf-parte4'
+
+/* Transtornos dos Sons da Fala: só aulas, sem prova real. Cada parte cobre duas aulas. */
+const tsf = [tsf1, tsf2, tsf3, tsf4]
+// ids numerados aqui, na ordem das aulas: as partes foram escritas em paralelo
+const n3 = (i: number) => String(i + 1).padStart(3, '0')
+const tsfQuestoes = tsf.flatMap((p) => p.questoes).map((q, i) => ({ ...q, id: `tsf-q${n3(i)}` }))
+const tsfFlashcards = tsf.flatMap((p) => p.flashcards).map((f, i) => ({ ...f, id: `tsf-f${n3(i)}` }))
 
 /*
  * Registro de módulos. Prova nova:
@@ -21,6 +32,19 @@ export const modulos: Modulo[] = [
     extras: [...leM2Extras, ...extrasResumo],
     resumo,
     flashcards: leM2Flashcards,
+  },
+  {
+    id: 'tsf',
+    titulo: 'Transtornos dos Sons da Fala',
+    origem: 'UNIVALI · Fonoaudiologia · Linguagem Oral I · Prof. Evandro Gomes',
+    prova: [],
+    extras: tsfQuestoes,
+    resumo: {
+      titulo: 'Resumo das aulas',
+      subtitulo: 'Introdução e caracterização dos TSF · Transtornos fonológicos · Avaliação · Intervenção · Ciclos · Pares mínimos',
+      blocos: tsf.flatMap((p) => p.blocos),
+    },
+    flashcards: tsfFlashcards,
   },
 ]
 

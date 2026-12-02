@@ -87,7 +87,8 @@ function resumo(m: Modulo) {
     }
   })
   return {
-    secoes: s,
+    // módulo feito só de aulas não tem prova real: a seção vazia some
+    secoes: s.filter((x) => x.total > 0),
     total: s.reduce((a, x) => a + x.total, 0),
     dominadas: s.reduce((a, x) => a + x.dominadas, 0),
     erros: s.reduce((a, x) => a + x.erros, 0),
@@ -107,14 +108,14 @@ function Inicio() {
       <header className="cascata flex flex-col gap-5 pt-6">
         <span className="inline-flex w-fit items-center gap-2 rounded-full border border-acento/30 bg-acento-fundo/40 px-3 py-1 font-mono text-[11px] tracking-[0.2em] text-acento uppercase">
           <span className="size-1.5 animate-respirar rounded-full bg-acento" />
-          provas antigas · modo treino
+          provas e aulas · modo treino
         </span>
         <h1 className="fonte-display text-5xl leading-[0.95] font-bold min-[400px]:text-6xl">
           Quiz<span className="text-acento">Gabi</span>
         </h1>
         <p className="max-w-md text-lg leading-relaxed text-suave">
-          Cada módulo é uma prova antiga. Treine as questões reais, depois as extras, e revise o que errar até
-          dominar.
+          Cada módulo é uma prova antiga ou um bloco de aulas. Treine as questões, estude o resumo e os
+          flashcards, e revise o que errar até dominar.
         </p>
         <div className="grid grid-cols-3 gap-2">
           <Stat rotulo="dominadas" valor={`${dominadas}/${total}`} cor="text-acento" />
