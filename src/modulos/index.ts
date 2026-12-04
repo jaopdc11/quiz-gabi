@@ -8,6 +8,7 @@ import * as tsf1 from './tsf-parte1'
 import * as tsf2 from './tsf-parte2'
 import * as tsf3 from './tsf-parte3'
 import * as tsf4 from './tsf-parte4'
+import * as ac3Pac from './ac3-pac-fundamentos'
 
 /* Transtornos dos Sons da Fala: só aulas, sem prova real. Cada parte cobre duas aulas. */
 const tsf = [tsf1, tsf2, tsf3, tsf4]
@@ -15,6 +16,9 @@ const tsf = [tsf1, tsf2, tsf3, tsf4]
 const n3 = (i: number) => String(i + 1).padStart(3, '0')
 const tsfQuestoes = tsf.flatMap((p) => p.questoes).map((q, i) => ({ ...q, id: `tsf-q${n3(i)}` }))
 const tsfFlashcards = tsf.flatMap((p) => p.flashcards).map((f, i) => ({ ...f, id: `tsf-f${n3(i)}` }))
+
+/* Audiologia Clínica III: capítulos do Tratado de PAC. Ids já vêm prefixados por arquivo. */
+const ac3 = [ac3Pac]
 
 /*
  * Registro de módulos. Prova nova:
@@ -45,6 +49,20 @@ export const modulos: Modulo[] = [
       blocos: tsf.flatMap((p) => p.blocos),
     },
     flashcards: tsfFlashcards,
+  },
+  {
+    // Audiologia Clínica III: um arquivo por capítulo/aula; somar novos em `ac3`
+    id: 'audiologia-clinica-3',
+    titulo: 'Audiologia Clínica III',
+    origem: 'UNIVALI · Fonoaudiologia · Audiologia Clínica III',
+    prova: [],
+    extras: ac3.flatMap((p) => p.questoes),
+    resumo: {
+      titulo: 'Resumo do material',
+      subtitulo: 'Tratado de Processamento Auditivo Central · Cap. 5: Fundamentos do PAC',
+      blocos: ac3.flatMap((p) => p.blocos),
+    },
+    flashcards: ac3.flatMap((p) => p.flashcards),
   },
 ]
 
