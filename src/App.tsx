@@ -1,19 +1,42 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { Entrar } from '@/components/Entrar'
 import { TelaFlashcards } from '@/components/Flashcards'
 import { TelaResumo } from '@/components/Resumo'
 import { Anel, Botao, BotaoLink, Rotulo, SECOES, Selo, Stat } from '@/components/ui'
+import { aoSair, lerToken } from '@/core/api'
+import { buscarModulo, carregarModulos, useModulos } from '@/core/conteudo'
 import { embaralhar, pontosDoAcerto } from '@/core/pontos'
 import { href, type Modo, useRota } from '@/core/route'
 import { gravarAndamento, lerAndamento, lerProgresso, lerVereditos, registrarPontos, registrarResposta, zerarSecao } from '@/core/storage'
 import type { Modulo, Questao, SecaoId } from '@/core/types'
-import { buscarModulo, modulos } from '@/modulos'
 
 const LETRAS = 'ABCDEFGH'
 const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
 const SECAO_IDS = ['prova', 'extras'] as const
 
 export function App() {
+  const [logado, setLogado] = useState(() => lerToken() !== null)
+  useEffect(() => aoSair(() => setLogado(false)), [])
+
+  if (!logado)
+    return (
+      <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6">
+        <Entrar aoEntrar={() => setLogado(true)} />
+      </div>
+    )
+  return <Principal />
+}
+
+function Principal() {
   const rota = useRota()
+  const { modulos, estado } = useModulos()
+
+  useEffect(() => {
+    void carregarModulos()
+    const aoVoltar = () => void carregarModulos()
+    window.addEventListener('online', aoVoltar)
+    return () => window.removeEventListener('online', aoVoltar)
+  }, [])
   const chave = href(rota)
 
   // tela nova começa do topo: sem isso o resumo abria na altura em que a
@@ -25,8 +48,19 @@ export function App() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6">
       <div key={chave} className="flex-1 motion-safe:animate-entrar-tela">
-        {rota.nome === 'inicio' ? (
-          <Inicio />
+        {!modulos.length && estado !== 'pronto' ? (
+          estado === 'erro' ? (
+            <div className="py-24 text-center">
+              <p className="text-suave">Não foi possível carregar os módulos. Verifique a conexão e tente de novo.</p>
+              <Botao onClick={() => void carregarModulos()} className="mt-6">
+                Tentar de novo
+              </Botao>
+            </div>
+          ) : (
+            <p className="py-24 text-center text-suave">Carregando módulos…</p>
+          )
+        ) : rota.nome === 'inicio' ? (
+          <Inicio modulos={modulos} />
         ) : (
           <ComModulo id={rota.modulo}>
             {(m) =>
@@ -97,7 +131,7 @@ function resumo(m: Modulo) {
 
 /* ── Início ───────────────────────────────────────────────────────────── */
 
-function Inicio() {
+function Inicio({ modulos }: { modulos: Modulo[] }) {
   const resumos = modulos.map((m) => ({ m, r: resumo(m) }))
   const total = resumos.reduce((a, x) => a + x.r.total, 0)
   const dominadas = resumos.reduce((a, x) => a + x.r.dominadas, 0)
