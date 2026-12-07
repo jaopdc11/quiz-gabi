@@ -1,4 +1,4 @@
-export const URL_API: string = import.meta.env.VITE_API_URL ?? 'https://quiz-gabi.api.jaopd.dev'
+export const URL_API: string = import.meta.env.VITE_API_URL ?? 'https://quizgabi.api.jaopd.dev'
 
 const CHAVE_SESSAO = 'quiz-gabi:sessao'
 
