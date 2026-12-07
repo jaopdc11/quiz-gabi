@@ -5,8 +5,11 @@ import { TelaResumo } from '@/components/Resumo'
 import { Anel, Botao, BotaoLink, Rotulo, SECOES, Selo, Stat } from '@/components/ui'
 import { aoSair, lerToken } from '@/core/api'
 import { buscarModulo, carregarModulos, useModulos } from '@/core/conteudo'
+import { migrarAntigo } from '@/core/migracao'
 import { embaralhar, pontosDoAcerto } from '@/core/pontos'
 import { href, type Modo, useRota } from '@/core/route'
+import { iniciarSync, puxar, sincronizar } from '@/core/sync'
+import { useProgresso } from '@/core/useProgresso'
 import { gravarAndamento, lerAndamento, lerProgresso, lerVereditos, registrarPontos, registrarResposta, zerarSecao } from '@/core/storage'
 import type { Modulo, Questao, SecaoId } from '@/core/types'
 
@@ -27,7 +30,25 @@ export function App() {
   return <Principal />
 }
 
+/** Depois do login: traz o progresso antigo para a conta, puxa o do servidor e manda o que ficou na fila. */
+function useSincronizacao() {
+  useEffect(() => {
+    const parar = iniciarSync()
+    void (async () => {
+      await migrarAntigo()
+      try {
+        await puxar()
+      } catch {
+        /* sem rede: segue com o que está no aparelho */
+      }
+      await sincronizar()
+    })()
+    return parar
+  }, [])
+}
+
 function Principal() {
+  useSincronizacao()
   const rota = useRota()
   const { modulos, estado } = useModulos()
 
@@ -132,6 +153,7 @@ function resumo(m: Modulo) {
 /* ── Início ───────────────────────────────────────────────────────────── */
 
 function Inicio({ modulos }: { modulos: Modulo[] }) {
+  useProgresso()
   const resumos = modulos.map((m) => ({ m, r: resumo(m) }))
   const total = resumos.reduce((a, x) => a + x.r.total, 0)
   const dominadas = resumos.reduce((a, x) => a + x.r.dominadas, 0)
@@ -216,6 +238,7 @@ function Inicio({ modulos }: { modulos: Modulo[] }) {
 /* ── Módulo: as duas seções ───────────────────────────────────────────── */
 
 function TelaModulo({ modulo }: { modulo: Modulo }) {
+  useProgresso()
   const [, forcar] = useState(0)
   const r = resumo(modulo)
 
@@ -321,6 +344,7 @@ function TelaModulo({ modulo }: { modulo: Modulo }) {
 }
 
 function CartaoFlashcards({ modulo }: { modulo: Modulo }) {
+  useProgresso()
   const cards = modulo.flashcards ?? []
   const v = lerVereditos(modulo.id)
   const sabidas = cards.filter((c) => v[c.id] === 'sabia').length

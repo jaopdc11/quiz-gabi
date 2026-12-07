@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { href } from '@/core/route'
 import { gravarLidos, lerLidos } from '@/core/storage'
+import { useProgresso } from '@/core/useProgresso'
 import { Anel } from './ui'
 import type { BlocoResumo, Modulo } from '@/core/types'
 
@@ -216,6 +217,9 @@ export function TelaResumo({ modulo }: { modulo: Modulo }) {
   const todos = useMemo(() => caps.flatMap((c) => c.topicos.map((t) => t.id)), [caps])
   const [abertos, setAbertos] = useState<Set<string>>(() => new Set())
   const [lidos, setLidos] = useState<Set<string>>(() => new Set(lerLidos(modulo.id)))
+  const versao = useProgresso()
+  // o servidor pode trazer tópicos lidos em outro aparelho
+  useEffect(() => setLidos(new Set(lerLidos(modulo.id))), [versao, modulo.id])
   const progresso = useProgressoRolagem()
   const ativo = useCapituloAtivo(ids)
   const voltar = href({ nome: 'modulo', modulo: modulo.id })

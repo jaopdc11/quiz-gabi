@@ -3,12 +3,14 @@ import { aposVeredito } from '@/core/baralho'
 import { embaralhar } from '@/core/pontos'
 import { href } from '@/core/route'
 import { gravarAndamento, lerAndamento, lerVereditos, registrarCard, zerarCards } from '@/core/storage'
+import { useProgresso } from '@/core/useProgresso'
 import type { Flashcard, Modulo } from '@/core/types'
 import { Anel, Botao, BotaoLink, Rotulo, Stat } from './ui'
 
 const TODOS = '__todos__'
 
 export function TelaFlashcards({ modulo }: { modulo: Modulo }) {
+  useProgresso()
   const cards = modulo.flashcards ?? []
   const chave = `${modulo.id}:cards`
   // baralho em andamento volta sozinho depois de recarregar
