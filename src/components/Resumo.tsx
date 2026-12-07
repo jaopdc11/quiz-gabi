@@ -239,14 +239,13 @@ export function TelaResumo({ modulo }: { modulo: Modulo }) {
       return n
     })
 
-  const marcarLido = (id: string, lido: boolean) =>
-    setLidos((l) => {
-      const n = new Set(l)
-      if (lido) n.add(id)
-      else n.delete(id)
-      gravarLidos(modulo.id, [...n])
-      return n
-    })
+  const marcarLido = (id: string, lido: boolean) => {
+    const n = new Set(lidos)
+    if (lido) n.add(id)
+    else n.delete(id)
+    setLidos(n)
+    gravarLidos(modulo.id, [...n])
+  }
 
   const nLidos = todos.filter((t) => lidos.has(t)).length
   const tudoAberto = abertos.size === todos.length

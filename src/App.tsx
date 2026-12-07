@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Entrar } from '@/components/Entrar'
 import { TelaFlashcards } from '@/components/Flashcards'
 import { TelaResumo } from '@/components/Resumo'
@@ -72,9 +72,9 @@ function Principal() {
         {!modulos.length && estado !== 'pronto' ? (
           estado === 'erro' ? (
             <div className="py-24 text-center">
-              <p className="text-suave">Não foi possível carregar os módulos. Verifique a conexão e tente de novo.</p>
+              <p className="text-suave">Não foi possível carregar os módulos. Verifique a conexão e tente novamente.</p>
               <Botao onClick={() => void carregarModulos()} className="mt-6">
-                Tentar de novo
+                Tentar novamente
               </Botao>
             </div>
           ) : (
@@ -427,7 +427,8 @@ function Rodada({ modulo, secao, modo, deNovo }: { modulo: Modulo; secao: SecaoI
     if (!s || !s.ordem.every((id) => porId.has(id)) || s.respostas.length >= s.ordem.length) return null
     return { ...s, fila: s.ordem.map((id) => porId.get(id)!) }
   })
-  const fila = useMemo(() => {
+  // fixa na montagem: um recarregamento de módulos em segundo plano não reembaralha a rodada
+  const [fila] = useState(() => {
     if (salvo) return salvo.fila
     let qs = modulo[secao]
     if (modo === 'erros') {
@@ -436,7 +437,7 @@ function Rodada({ modulo, secao, modo, deNovo }: { modulo: Modulo; secao: SecaoI
     }
     // a prova real mantém a ordem original; o resto embaralha
     return secao === 'prova' && modo === 'jogar' ? qs : embaralhar(qs)
-  }, [modulo, secao, modo, salvo])
+  })
 
   const [i, setI] = useState(salvo?.respostas.length ?? 0)
   const [pontos, setPontos] = useState(salvo?.pontos ?? 0)

@@ -1,4 +1,4 @@
-import { chamar, lerToken } from './api'
+import { chamar, ErroApi, lerToken } from './api'
 import { doAntigo, dobrar, type Estado, type Evento, juntarBase, type PayloadDe, type TipoEvento, vazio } from './estado'
 
 /*
@@ -9,6 +9,8 @@ import { doAntigo, dobrar, type Estado, type Evento, juntarBase, type PayloadDe,
 export const CHAVE_ESTADO = 'quiz-gabi:estado:v1'
 export const CHAVE_FILA = 'quiz-gabi:fila:v1'
 export const CHAVE_SYNC = 'quiz-gabi:sync'
+/** Eventos que o servidor recusou (400/422): guardados, nunca reenviados sozinhos. */
+export const CHAVE_REJEITADOS = 'quiz-gabi:rejeitados:v1'
 const CHAVES_ANTIGAS = ['quiz-gabi:v1', 'quiz-gabi:cards:v1', 'quiz-gabi:lidos:v1'] as const
 
 const LOTE = 500
@@ -136,14 +138,59 @@ function agendar(): void {
   }, ESPERA_MS)
 }
 
+/** Uma chamada de rede por vez: uma leitura que começou antes de um envio não sobrescreve o estado mais novo. */
+let cadeia: Promise<unknown> | null = null
+
+export function emSerie<T>(fn: () => Promise<T>): Promise<T> {
+  // ocioso: começa já (o envio lê a fila neste instante, não um tick depois)
+  const p = cadeia ? cadeia.then(fn, fn) : fn()
+  const marca: Promise<unknown> = p.then(
+    () => undefined,
+    () => undefined,
+  )
+  cadeia = marca
+  void marca.then(() => {
+    if (cadeia === marca) cadeia = null
+  })
+  return p
+}
+
 let emVoo: Promise<void> | null = null
 
 export function sincronizar(): Promise<void> {
   if (emVoo) return emVoo
-  emVoo = enviar().finally(() => {
+  emVoo = emSerie(enviar).finally(() => {
     emVoo = null
   })
   return emVoo
+}
+
+function rejeitar(e: Evento): void {
+  const atuais = json<Evento[]>(ler(CHAVE_REJEITADOS))
+  gravar(CHAVE_REJEITADOS, JSON.stringify([...(Array.isArray(atuais) ? atuais : []), e]))
+  gravarFila(lerFila().filter((x) => x.id !== e.id))
+  notificar()
+}
+
+/** Manda o lote; se o servidor o recusar (400/422), divide ao meio até isolar os eventos ruins. */
+async function enviarLote(lote: Evento[]): Promise<void> {
+  try {
+    const { estado } = await chamar<{ aceitos: number; estado: Estado }>('POST', '/progresso/eventos', { eventos: lote })
+    // tira só os ids enviados: o que entrou na fila durante o envio fica
+    const enviados = new Set(lote.map((e) => e.id))
+    gravarFila(lerFila().filter((e) => !enviados.has(e.id)))
+    gravar(CHAVE_ESTADO, JSON.stringify(estado))
+    notificar()
+  } catch (e) {
+    if (!(e instanceof ErroApi) || (e.status !== 400 && e.status !== 422)) throw e
+    if (lote.length === 1) {
+      rejeitar(lote[0]!)
+      return
+    }
+    const meio = Math.ceil(lote.length / 2)
+    await enviarLote(lote.slice(0, meio))
+    await enviarLote(lote.slice(meio))
+  }
 }
 
 async function enviar(): Promise<void> {
@@ -151,21 +198,17 @@ async function enviar(): Promise<void> {
   const lote = lerFila().slice(0, LOTE)
   if (lote.length === 0) return
   try {
-    const { estado } = await chamar<{ aceitos: number; estado: Estado }>('POST', '/progresso/eventos', { eventos: lote })
-    // tira só os ids enviados: o que entrou na fila durante o envio fica
-    const enviados = new Set(lote.map((e) => e.id))
-    const resto = lerFila().filter((e) => !enviados.has(e.id))
-    gravarFila(resto)
-    gravar(CHAVE_ESTADO, JSON.stringify(estado))
-    notificar()
-    if (resto.length) agendar()
+    await enviarLote(lote)
+    if (lerFila().length) agendar()
   } catch {
     /* sem rede, sessão vencida ou erro do servidor: a fila fica para a próxima */
   }
 }
 
-export async function puxar(): Promise<void> {
-  gravarEstadoCache(await chamar<Estado>('GET', '/progresso'))
+export function puxar(): Promise<void> {
+  return emSerie(async () => {
+    gravarEstadoCache(await chamar<Estado>('GET', '/progresso'))
+  })
 }
 
 export function iniciarSync(): () => void {

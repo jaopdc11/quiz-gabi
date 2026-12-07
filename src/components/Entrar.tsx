@@ -4,11 +4,11 @@ import { entrar, ErroApi } from '@/core/api'
 
 function mensagemDe(e: unknown): string {
   if (e instanceof ErroApi) {
-    if (e.status === 0) return 'Sem conexão. Tente de novo.'
+    if (e.status === 0) return 'Sem conexão. Tente novamente.'
     if (e.status === 401) return 'PIN incorreto.'
     return e.message
   }
-  return 'Não foi possível entrar. Tente de novo.'
+  return 'Não foi possível entrar. Tente novamente.'
 }
 
 export function Entrar({ aoEntrar }: { aoEntrar: () => void }) {

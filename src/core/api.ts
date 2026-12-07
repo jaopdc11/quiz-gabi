@@ -68,7 +68,7 @@ export async function chamar<T>(metodo: 'GET' | 'POST' | 'PUT', caminho: string,
     ouvintesSaida.forEach((fn) => fn())
   }
   if (!r.ok || json?.status === 'error') {
-    throw new ErroApi(r.status, typeof json?.detail === 'string' ? json.detail : 'Erro inesperado. Tente de novo.')
+    throw new ErroApi(r.status, typeof json?.detail === 'string' ? json.detail : 'Erro inesperado. Tente novamente.')
   }
   return json?.data as T
 }
