@@ -3,8 +3,8 @@
  * seções separadas: as questões da prova real (transcritas, gabarito da
  * professora) e as questões extras (criadas no mesmo estilo para treinar).
  *
- * Prova nova = arquivo novo em src/modulos/ + registro em src/modulos/index.ts.
- * O teste src/modulos/modulos.test.ts valida o formato.
+ * Prova nova = JSON em conteudo/ no repositório da API, enviado com
+ * ferramentas/enviar_modulo.py; o servidor valida o formato.
  */
 
 /** Alternativas: "é correto o que se afirma em", caso clínico, conceito… */
