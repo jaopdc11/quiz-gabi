@@ -1,5 +1,6 @@
 import { chamar } from './api'
-import { CHAVE_SYNC, extrairEstado, gravarEstadoCache, marcarMigrado } from './sync'
+import type { Estado } from './estado'
+import { CHAVE_SYNC, gravarEstadoCache, marcarMigrado } from './sync'
 
 const CHAVES = { progresso: 'quiz-gabi:v1', cards: 'quiz-gabi:cards:v1', lidos: 'quiz-gabi:lidos:v1' } as const
 
@@ -37,9 +38,7 @@ async function migrar(): Promise<void> {
     return
   }
   try {
-    const data = await chamar<unknown>('POST', '/progresso/importar', { progresso, cards, lidos })
-    const estado = extrairEstado(data)
-    if (!estado) return
+    const { estado } = await chamar<{ estado: Estado }>('POST', '/progresso/importar', { progresso, cards, lidos })
     // só depois do sucesso: tira o antigo, guarda o estado do servidor, marca como migrado
     gravarEstadoCache(estado)
     Object.values(CHAVES).forEach((c) => localStorage.removeItem(c))

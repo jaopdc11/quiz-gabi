@@ -136,14 +136,6 @@ function agendar(): void {
   }, ESPERA_MS)
 }
 
-/** O servidor devolve o Estado direto ou embrulhado em `estado`. */
-export function extrairEstado(data: unknown): Estado | null {
-  if (typeof data !== 'object' || data === null) return null
-  const d = data as { estado?: unknown }
-  const e = (typeof d.estado === 'object' && d.estado !== null ? d.estado : data) as Partial<Estado>
-  return { secoes: e.secoes ?? {}, cards: e.cards ?? {}, lidos: e.lidos ?? {} }
-}
-
 let emVoo: Promise<void> | null = null
 
 export function sincronizar(): Promise<void> {
@@ -159,13 +151,12 @@ async function enviar(): Promise<void> {
   const lote = lerFila().slice(0, LOTE)
   if (lote.length === 0) return
   try {
-    const data = await chamar<unknown>('POST', '/progresso/eventos', { eventos: lote })
-    const estado = extrairEstado(data)
+    const { estado } = await chamar<{ aceitos: number; estado: Estado }>('POST', '/progresso/eventos', { eventos: lote })
     // tira só os ids enviados: o que entrou na fila durante o envio fica
     const enviados = new Set(lote.map((e) => e.id))
     const resto = lerFila().filter((e) => !enviados.has(e.id))
     gravarFila(resto)
-    if (estado) gravar(CHAVE_ESTADO, JSON.stringify(estado))
+    gravar(CHAVE_ESTADO, JSON.stringify(estado))
     notificar()
     if (resto.length) agendar()
   } catch {
@@ -174,8 +165,7 @@ async function enviar(): Promise<void> {
 }
 
 export async function puxar(): Promise<void> {
-  const estado = extrairEstado(await chamar<unknown>('GET', '/progresso'))
-  if (estado) gravarEstadoCache(estado)
+  gravarEstadoCache(await chamar<Estado>('GET', '/progresso'))
 }
 
 export function iniciarSync(): () => void {
